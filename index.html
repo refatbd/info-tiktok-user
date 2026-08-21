@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Profile Checker | Analytics & Inspector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #FE2C55 0%, #25F4EE 50%, #FF0050 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 200% 200%;
+            animation: gradientShift 4s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .ambient-blob {
+            position: fixed;
+            filter: blur(110px);
+            opacity: 0.22;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 9999px;
+        }
+
+        /* Custom Scrollbar for JSON viewer */
+        pre::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        pre::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen relative overflow-x-hidden flex flex-col justify-between">
+
+    <!-- Ambient background glows -->
+    <div class="ambient-blob w-96 h-96 bg-pink-600 top-0 -left-20"></div>
+    <div class="ambient-blob w-96 h-96 bg-cyan-500 bottom-10 -right-20"></div>
+
+    <div class="container mx-auto px-4 py-10 relative z-10 max-w-5xl">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs font-semibold text-pink-400 mb-4 shadow-sm">
+                <i class="fab fa-tiktok"></i> Advanced TikTok Inspector & Analytics
+            </div>
+            <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold mb-4 tracking-tight gradient-text">
+                TikTok Profile Checker
+            </h1>
+            <p class="text-slate-400 max-w-xl mx-auto text-base sm:text-lg">
+                Inspect TikTok profiles with full metrics, engagement rate, permissions, commerce info, HD avatar download & QR codes.
+            </p>
+        </header>
+
+        <!-- Search Box Form -->
+        <div class="max-w-2xl mx-auto glass-panel rounded-2xl p-4 sm:p-6 shadow-2xl mb-10">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-grow">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <i class="fas fa-at"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="tiktok-input" 
+                        placeholder="Enter username (e.g. refatbd or tiktok)" 
+                        class="w-full pl-11 pr-4 py-3.5 rounded-xl bg-slate-900/90 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-pink-500/80 border border-slate-700/80 text-sm sm:text-base transition-all"
+                        autocomplete="off"
+                    >
+                </div>
+                <button 
+                    id="check-btn" 
+                    class="bg-gradient-to-r from-pink-500 to-cyan-500 hover:from-pink-600 hover:to-cyan-600 text-white font-bold px-7 py-3.5 rounded-xl transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-2 shadow-lg hover:shadow-pink-500/20"
+                >
+                    <i class="fas fa-search"></i> <span>Inspect</span>
+                </button>
+            </div>
+            
+            <div class="mt-3 text-xs text-slate-400 flex items-center justify-between flex-wrap gap-2 px-1">
+                <span><i class="fas fa-bolt text-cyan-400 mr-1.5"></i> Quick test: <code class="text-pink-400 cursor-pointer hover:underline" onclick="fillInput('refatbd')">refatbd</code> or <code class="text-cyan-400 cursor-pointer hover:underline" onclick="fillInput('tiktok')">tiktok</code></span>
+                <span class="text-slate-500">Supports @handle, profile URL & ID</span>
+            </div>
+
+            <!-- Loading Skeleton Section -->
+            <div class="mt-8 hidden py-8 text-center" id="loading-section">
+                <div class="inline-block relative w-16 h-16 mb-4">
+                    <div class="w-16 h-16 border-4 border-cyan-400/30 border-t-pink-500 rounded-full animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-pink-500 text-lg">
+                        <i class="fab fa-tiktok"></i>
+                    </div>
+                </div>
+                <p class="text-slate-300 font-medium animate-pulse">Extracting profile & analytics data...</p>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="error-section" class="mt-6 hidden">
+                <div class="bg-red-950/80 border border-red-500/40 rounded-xl p-4 flex items-start gap-3">
+                    <i class="fas fa-circle-exclamation text-red-400 text-lg mt-0.5"></i>
+                    <div>
+                        <h4 class="font-bold text-red-300 text-sm">Unable to load profile</h4>
+                        <p id="error-message" class="text-red-200/80 text-xs mt-0.5"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Section -->
+        <div id="results-section" class="hidden max-w-4xl mx-auto space-y-6">
+            <div id="profile-info"></div>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass-card rounded-2xl p-6 hover:border-pink-500/40 transition-all group">
+                <div class="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <h3 class="font-bold text-lg text-white mb-2">Smart Engagement Rates</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Calculates engagement %, follower-to-following ratios, and average likes per video.</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 hover:border-cyan-400/40 transition-all group">
+                <div class="w-12 h-12 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <h3 class="font-bold text-lg text-white mb-2">Permissions & Settings</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Inspect Duet, Stitch, video download permissions, and internal SecUid tokens.</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 hover:border-purple-500/40 transition-all group">
+                <div class="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-qrcode"></i>
+                </div>
+                <h3 class="font-bold text-lg text-white mb-2">QR Code & HD Avatar</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Instantly generate scannable profile QR codes and view/download original HD avatars.</p>
+            </div>
+        </div>
+
+        <!-- Developer Profile Card Section -->
+        <div class="mt-16 glass-panel rounded-2xl p-6 sm:p-8 border border-slate-700/60 text-center relative overflow-hidden">
+            <div class="relative z-10 max-w-2xl mx-auto">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/30 text-xs font-semibold text-pink-400 mb-3">
+                    <i class="fas fa-code"></i> Project Maintainer
+                </div>
+                <h3 class="text-2xl font-bold text-white mb-1">Refat Rahman</h3>
+                <p class="text-cyan-400 text-sm font-medium mb-4"><a href="https://refat.ovh" target="_blank" class="hover:underline">refat.ovh</a></p>
+                <p class="text-slate-400 text-sm mb-6 max-w-lg mx-auto">
+                    Full-Stack Developer & Security Researcher. Feel free to connect via social media or reach out for inquiries.
+                </p>
+
+                <!-- Social Connect Buttons -->
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                    <a href="https://refat.ovh" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fas fa-globe text-cyan-400"></i> Website
+                    </a>
+                    <a href="https://github.com/refatbd" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fab fa-github text-white"></i> GitHub
+                    </a>
+                    <a href="https://www.facebook.com/rjrefat/" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fab fa-facebook text-blue-500"></i> Facebook
+                    </a>
+                    <a href="https://www.facebook.com/fb.refat.ovh" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fas fa-flag text-blue-400"></i> FB Page
+                    </a>
+                    <a href="https://www.instagram.com/refat_official" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fab fa-instagram text-pink-400"></i> Instagram
+                    </a>
+                    <a href="https://t.me/refatbd" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fab fa-telegram text-sky-400"></i> Telegram
+                    </a>
+                    <a href="https://wa.me/8801747032300" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fab fa-whatsapp text-emerald-400"></i> WhatsApp
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals (QR Code & HD Avatar) -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div id="modal-content" class="glass-panel border border-slate-700 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition text-lg">
+                <i class="fas fa-xmark"></i>
+            </button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <i class="fas fa-check-circle text-green-400"></i>
+        <span id="toast-text">Copied to clipboard!</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-16 py-8 border-t border-slate-800/80 text-center text-slate-500 text-xs relative z-10">
+        <div class="flex flex-wrap justify-center gap-4 sm:gap-6 mb-3 text-slate-400">
+            <a href="https://github.com/refatbd" target="_blank" class="hover:text-pink-400 transition"><i class="fab fa-github mr-1"></i> GitHub</a>
+            <span>•</span>
+            <a href="https://refat.ovh" target="_blank" class="hover:text-cyan-400 transition"><i class="fas fa-globe mr-1"></i> refat.ovh</a>
+            <span>•</span>
+            <a href="https://t.me/refatbd" target="_blank" class="hover:text-sky-400 transition"><i class="fab fa-telegram mr-1"></i> Telegram</a>
+            <span>•</span>
+            <a href="https://wa.me/8801747032300" target="_blank" class="hover:text-emerald-400 transition"><i class="fab fa-whatsapp mr-1"></i> WhatsApp</a>
+        </div>
+        <p>© 2026 Developed by <a href="https://refat.ovh" target="_blank" class="text-pink-400 hover:underline font-semibold">Refat Rahman</a>. All rights reserved.</p>
+    </footer>
+
+    <script>
+        let currentRawData = null;
+
+        function fillInput(val) {
+            const input = document.getElementById('tiktok-input');
+            input.value = val;
+            document.getElementById('check-btn').click();
+        }
+
+        function copyToClipboard(text, label = 'Item') {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(`${label} copied to clipboard!`);
+                }).catch(() => fallbackCopy(text, label));
+            } else {
+                fallbackCopy(text, label);
+            }
+        }
+
+        function fallbackCopy(text, label) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-999999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`${label} copied to clipboard!`);
+            } catch (err) {
+                showToast(`Failed to copy ${label}`);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        function openQRModal(username) {
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://www.tiktok.com/@${encodeURIComponent(username)}`;
+            document.getElementById('modal-body').innerHTML = `
+                <h3 class="text-lg font-bold text-white mb-1">TikTok Profile QR Code</h3>
+                <p class="text-xs text-pink-400 mb-4">@${username}</p>
+                <div class="bg-white p-3 rounded-xl inline-block shadow-lg mb-4">
+                    <img src="${qrUrl}" alt="QR Code" class="w-48 h-48 mx-auto">
+                </div>
+                <p class="text-xs text-slate-400 mb-4">Scan with your smartphone camera to open directly in TikTok</p>
+                <a href="${qrUrl}" download="${username}_tiktok_qr.png" target="_blank" class="w-full inline-block py-2.5 bg-gradient-to-r from-pink-500 to-cyan-500 hover:from-pink-600 hover:to-cyan-600 text-white text-xs font-bold rounded-xl transition">
+                    <i class="fas fa-download mr-1.5"></i> Download QR Code
+                </a>
+            `;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+        }
+
+        function openAvatarModal(avatarUrl, name) {
+            document.getElementById('modal-body').innerHTML = `
+                <h3 class="text-lg font-bold text-white mb-4">HD Profile Picture</h3>
+                <img src="${avatarUrl}" alt="${name}" class="w-56 h-56 rounded-2xl object-cover mx-auto mb-4 border-2 border-pink-500 shadow-xl">
+                <a href="${avatarUrl}" target="_blank" download class="w-full inline-block py-2.5 bg-gradient-to-r from-pink-500 to-cyan-500 hover:from-pink-600 hover:to-cyan-600 text-white text-xs font-bold rounded-xl transition">
+                    <i class="fas fa-arrow-up-right-from-square mr-1.5"></i> View / Download Full HD
+                </a>
+            `;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+
+        function toggleRawJSON() {
+            const el = document.getElementById('raw-json-container');
+            el.classList.toggle('hidden');
+        }
+
+        function downloadJSON() {
+            if (!currentRawData) return;
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentRawData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `tiktok_${currentRawData?.userInfo?.user?.uniqueId || 'data'}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        document.getElementById('check-btn').addEventListener('click', async function() {
+            const input = document.getElementById('tiktok-input').value.trim();
+            const loadingSection = document.getElementById('loading-section');
+            const resultsSection = document.getElementById('results-section');
+            const errorSection = document.getElementById('error-section');
+            
+            resultsSection.classList.add('hidden');
+            errorSection.classList.add('hidden');
+            
+            if (!input) {
+                showError("Please enter a TikTok username, link, or ID");
+                return;
+            }
+            
+            loadingSection.classList.remove('hidden');
+            
+            try {
+                let apiInput = input;
+                if (input.startsWith('@')) {
+                    apiInput = `https://www.tiktok.com/${input}`;
+                } else if (!input.startsWith('http') && !/^\d+$/.test(input)) {
+                    apiInput = `https://www.tiktok.com/@${input}`;
+                }
+                
+                const response = await fetch(`/tiktok?input=${encodeURIComponent(apiInput)}`);
+                const data = await response.json();
+                
+                if (!data.success || !data.data || !data.data.userInfo) {
+                    throw new Error(data.error || data.statusMsg || "Failed to fetch profile data from TikTok.");
+                }
+                
+                currentRawData = data.data;
+                loadingSection.classList.add('hidden');
+                showResults(mapApiDataToResults(data.data.userInfo, data.data.shareMeta));
+            } catch (error) {
+                loadingSection.classList.add('hidden');
+                showError(error.message || "Couldn't fetch profile. Please check the username and try again.");
+            }
+        });
+        
+        function showError(message) {
+            const errorSection = document.getElementById('error-section');
+            const errorMessage = document.getElementById('error-message');
+            errorMessage.textContent = message;
+            errorSection.classList.remove('hidden');
+        }
+        
+        function showResults(data) {
+            const resultsSection = document.getElementById('results-section');
+            const profileInfo = document.getElementById('profile-info');
+            
+            const avatarImg = data.avatar
+                ? `<div class="relative group cursor-pointer" onclick="openAvatarModal('${data.avatar}', '${data.name}')">
+                     <img src="${data.avatar}" alt="${data.name}" class="w-20 h-20 rounded-2xl object-cover border-2 border-pink-500/70 shadow-lg shadow-pink-500/10 group-hover:scale-105 transition-transform">
+                     <div class="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 flex items-center justify-center text-xs text-white font-medium transition-opacity">
+                         <i class="fas fa-search-plus"></i>
+                     </div>
+                   </div>`
+                : `<div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-pink-500 to-cyan-500 flex items-center justify-center text-3xl text-white shadow-lg"><i class="fas fa-user"></i></div>`;
+
+            // Calculate engagement rate
+            const engagementRate = data.followers > 0 
+                ? ((data.likes / data.followers) * 100).toFixed(1) + '%' 
+                : 'N/A';
+            
+            const avgLikesPerVideo = data.videos > 0 
+                ? Math.round(data.likes / data.videos).toLocaleString() 
+                : 'N/A';
+
+            const followerRatio = data.following > 0 
+                ? (data.followers / data.following).toFixed(2) + 'x' 
+                : 'N/A';
+
+            profileInfo.innerHTML = `
+                <!-- Main Header Profile Card -->
+                <div class="glass-panel rounded-2xl p-6 shadow-xl border border-slate-700/60 mb-6">
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                        ${avatarImg}
+                        <div class="flex-grow text-center sm:text-left">
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                <h2 class="text-2xl font-bold text-white tracking-tight">${data.name}</h2>
+                                ${data.verified ? '<span title="Verified Account" class="text-cyan-400 text-lg"><i class="fas fa-check-circle"></i></span>' : ''}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${data.isPrivate ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}">
+                                    ${data.isPrivate ? '<i class="fas fa-lock text-[10px] mr-1"></i>Private' : '<i class="fas fa-globe text-[10px] mr-1"></i>Public'}
+                                </span>
+                                ${data.isSeller ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30"><i class="fas fa-store text-[10px] mr-1"></i>TikTok Shop Seller</span>' : ''}
+                                ${data.isBusiness ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"><i class="fas fa-briefcase text-[10px] mr-1"></i>Business Account</span>' : ''}
+                            </div>
+                            <p class="text-pink-400 font-medium text-sm mt-0.5">@${data.username}</p>
+                            
+                            <!-- Action Buttons -->
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-4">
+                                <a href="https://tiktok.com/@${data.username}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+                                    <i class="fas fa-arrow-up-right-from-square text-cyan-400"></i> Open TikTok
+                                </a>
+                                <button onclick="copyToClipboard('https://tiktok.com/@${data.username}', 'Profile Link')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+                                    <i class="fas fa-link text-pink-400"></i> Copy Link
+                                </button>
+                                ${data.id ? `
+                                <button onclick="copyToClipboard('${data.id}', 'User ID')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+                                    <i class="fas fa-fingerprint text-purple-400"></i> Copy ID
+                                </button>` : ''}
+                                <button onclick="openQRModal('${data.username}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+                                    <i class="fas fa-qrcode text-emerald-400"></i> QR Code
+                                </button>
+                                <button onclick="toggleRawJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+                                    <i class="fas fa-code text-amber-400"></i> Raw JSON
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primary Stats Counter Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                    <div class="glass-card rounded-2xl p-4 text-center border border-slate-800 hover:border-pink-500/30 transition">
+                        <div class="text-pink-400 text-lg mb-1"><i class="fas fa-users"></i></div>
+                        <div class="text-2xl font-extrabold text-white tracking-tight">${data.followers.toLocaleString()}</div>
+                        <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Followers</div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-4 text-center border border-slate-800 hover:border-cyan-400/30 transition">
+                        <div class="text-cyan-400 text-lg mb-1"><i class="fas fa-user-plus"></i></div>
+                        <div class="text-2xl font-extrabold text-white tracking-tight">${data.following.toLocaleString()}</div>
+                        <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Following</div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-4 text-center border border-slate-800 hover:border-red-400/30 transition">
+                        <div class="text-red-400 text-lg mb-1"><i class="fas fa-heart"></i></div>
+                        <div class="text-2xl font-extrabold text-white tracking-tight">${data.likes.toLocaleString()}</div>
+                        <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Total Likes</div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-4 text-center border border-slate-800 hover:border-amber-400/30 transition">
+                        <div class="text-amber-400 text-lg mb-1"><i class="fas fa-video"></i></div>
+                        <div class="text-2xl font-extrabold text-white tracking-tight">${data.videos.toLocaleString()}</div>
+                        <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Videos</div>
+                    </div>
+                </div>
+
+                <!-- Advanced Analytics Metrics Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                    <div class="glass-panel rounded-xl p-3.5 text-center border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1"><i class="fas fa-chart-line text-pink-400 mr-1"></i> Engagement Rate</div>
+                        <div class="text-lg font-bold text-pink-300">${engagementRate}</div>
+                    </div>
+                    <div class="glass-panel rounded-xl p-3.5 text-center border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1"><i class="fas fa-fire text-amber-400 mr-1"></i> Avg Likes / Video</div>
+                        <div class="text-lg font-bold text-amber-300">${avgLikesPerVideo}</div>
+                    </div>
+                    <div class="glass-panel rounded-xl p-3.5 text-center border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1"><i class="fas fa-scale-balanced text-cyan-400 mr-1"></i> Follower Ratio</div>
+                        <div class="text-lg font-bold text-cyan-300">${followerRatio}</div>
+                    </div>
+                    <div class="glass-panel rounded-xl p-3.5 text-center border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1"><i class="fas fa-user-group text-purple-400 mr-1"></i> Friends Count</div>
+                        <div class="text-lg font-bold text-purple-300">${data.friends.toLocaleString()}</div>
+                    </div>
+                </div>
+
+                <!-- Info Breakdown Details (2 Column Grid) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <!-- Account Meta & Business -->
+                    <div class="glass-card rounded-2xl p-5 border border-slate-800">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2">
+                            <i class="fas fa-circle-info text-cyan-400"></i> Metadata & Business Details
+                        </h4>
+                        <dl class="space-y-3 text-sm">
+                            <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+                                <dt class="text-slate-400">Numeric User ID</dt>
+                                <dd class="font-mono text-xs bg-slate-900 px-2 py-1 rounded text-cyan-300 select-all flex items-center gap-1">
+                                    <span>${data.id || 'N/A'}</span>
+                                    ${data.id ? `<button onclick="copyToClipboard('${data.id}', 'User ID')" class="text-slate-400 hover:text-white ml-1"><i class="fas fa-copy"></i></button>` : ''}
+                                </dd>
+                            </div>
+                            <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+                                <dt class="text-slate-400">Account Created</dt>
+                                <dd class="font-medium text-slate-200">${data.creationDate}</dd>
+                            </div>
+                            <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+                                <dt class="text-slate-400">Category</dt>
+                                <dd class="font-medium text-slate-200">${data.category || 'General Creator'}</dd>
+                            </div>
+                            <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+                                <dt class="text-slate-400">Bio External Link</dt>
+                                <dd class="font-medium text-slate-200 truncate max-w-[200px]">
+                                    ${data.bioLink ? `<a href="https://${data.bioLink.replace(/^https?:\/\//, '')}" target="_blank" class="text-cyan-400 hover:underline"><i class="fas fa-external-link-alt text-xs mr-1"></i>${data.bioLink}</a>` : '<span class="text-slate-500">None</span>'}
+                                </dd>
+                            </div>
+                            <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+                                <dt class="text-slate-400">Language</dt>
+                                <dd class="font-medium text-slate-200 uppercase">${data.language}</dd>
+                            </div>
+                            <div class="flex justify-between items-center py-1">
+                                <dt class="text-slate-400">Region / Country</dt>
+                                <dd class="font-medium text-slate-200">${data.location || 'Global'}</dd>
+                            </div>
+                        </dl>
+                    </div>
+
+                    <!-- Privacy, Permissions & Bio -->
+                    <div class="glass-card rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fas fa-quote-left text-pink-400"></i> Bio & Description
+                            </h4>
+                            <p class="text-slate-200 text-sm whitespace-pre-line leading-relaxed bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80 mb-4">
+                                ${data.bio || '<span class="text-slate-500 italic">No biography provided.</span>'}
+                            </p>
+
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fas fa-sliders text-emerald-400"></i> Permissions & Interaction Settings
+                            </h4>
+                            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                                <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                                    <div class="text-slate-400 mb-0.5">Duet</div>
+                                    <span class="font-semibold ${data.duetAllowed ? 'text-emerald-400' : 'text-red-400'}">${data.duetAllowed ? 'Allowed' : 'Disabled'}</span>
+                                </div>
+                                <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                                    <div class="text-slate-400 mb-0.5">Stitch</div>
+                                    <span class="font-semibold ${data.stitchAllowed ? 'text-emerald-400' : 'text-red-400'}">${data.stitchAllowed ? 'Allowed' : 'Disabled'}</span>
+                                </div>
+                                <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                                    <div class="text-slate-400 mb-0.5">Download</div>
+                                    <span class="font-semibold ${data.downloadAllowed ? 'text-emerald-400' : 'text-red-400'}">${data.downloadAllowed ? 'Allowed' : 'Disabled'}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${data.metaDesc ? `
+                        <div class="mt-4 pt-3 border-t border-slate-800/60 text-xs text-slate-400 italic">
+                            "${data.metaDesc}"
+                        </div>` : ''}
+                    </div>
+                </div>
+
+                <!-- Raw JSON Drawer (Collapsible) -->
+                <div id="raw-json-container" class="hidden glass-panel rounded-2xl p-5 border border-slate-800 mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <i class="fas fa-terminal"></i> Raw API Response (JSON)
+                        </h4>
+                        <div class="flex gap-2">
+                            <button onclick="copyToClipboard(JSON.stringify(currentRawData, null, 2), 'Raw JSON')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-slate-300 border border-slate-700 transition">
+                                <i class="fas fa-copy mr-1"></i> Copy
+                            </button>
+                            <button onclick="downloadJSON()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-slate-300 border border-slate-700 transition">
+                                <i class="fas fa-download mr-1"></i> Export .json
+                            </button>
+                        </div>
+                    </div>
+                    <pre class="bg-slate-950 p-4 rounded-xl text-xs text-cyan-300 overflow-x-auto max-h-80 font-mono leading-relaxed select-all"><code>${JSON.stringify(currentRawData, null, 2)}</code></pre>
+                </div>
+            `;
+            
+            resultsSection.classList.remove('hidden');
+        }
+        
+        function mapApiDataToResults(userInfo, shareMeta) {
+            const user = userInfo.user || {};
+            const stats = userInfo.stats || {};
+            
+            let formattedCreateDate = 'Not specified';
+            if (user.createTime) {
+                if (user.createTime.includes(' || ')) {
+                    const createTimeParts = user.createTime.split(' || ');
+                    const createDate = new Date(createTimeParts[1]);
+                    formattedCreateDate = !isNaN(createDate.getTime()) 
+                        ? createDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                        : user.createTime;
+                } else {
+                    formattedCreateDate = user.createTime;
+                }
+            }
+            
+            return {
+                id: user.id || '',
+                username: user.uniqueId || '',
+                name: user.nickname || user.uniqueId || '',
+                avatar: user.avatarLarger || user.avatarMedium || user.avatarThumb || '',
+                verified: !!user.verified,
+                isPrivate: !!user.privateAccount,
+                isSeller: !!user.ttSeller,
+                isBusiness: !!user.commerceUserInfo?.commerceUser,
+                category: user.commerceUserInfo?.category || '',
+                bioLink: user.bioLink?.link || '',
+                duetAllowed: user.duetSetting === 0,
+                stitchAllowed: user.stitchSetting === 0,
+                downloadAllowed: user.downloadSetting === 0,
+                creationDate: formattedCreateDate,
+                bio: user.signature || '',
+                followers: parseInt(stats.followerCount) || 0,
+                following: parseInt(stats.followingCount) || 0,
+                friends: parseInt(stats.friendCount) || 0,
+                likes: parseInt(stats.heartCount || stats.heart) || 0,
+                videos: parseInt(stats.videoCount) || 0,
+                language: user.language || 'en',
+                location: user.region || '',
+                metaDesc: shareMeta?.desc || shareMeta?.title || ''
+            };
+        }
+        
+        // Make form submit work when pressing Enter
+        document.getElementById('tiktok-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('check-btn').click();
+            }
+        });
+
+        // Auto-check if URL has ?input= or ?user=
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const query = params.get('input') || params.get('user') || params.get('username') || params.get('q');
+            if (query) {
+                document.getElementById('tiktok-input').value = query;
+                document.getElementById('check-btn').click();
+            }
+        });
+    </script>
+</body>
+</html>

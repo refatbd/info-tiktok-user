@@ -1,0 +1,20 @@
+{
+  "name": "info-tiktok-user",
+  "version": "1.2.0",
+  "description": "TikTok Profile Checker API and Glassmorphism Web UI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "tiktok",
+    "tiktok-profile-checker",
+    "tiktok-api",
+    "user-info",
+    "scraper"
+  ],
+  "author": "Refat Rahman (https://refat.ovh)",
+  "license": "MIT",
+  "homepage": "https://refat.ovh"
+}
